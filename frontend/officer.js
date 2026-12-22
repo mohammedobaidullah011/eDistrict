@@ -24,6 +24,8 @@ const offSide = ico => {
   return `<div class="person"><span class="avatar blue">${esc(name.split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase())}</span><div><b>${esc(name)}</b><span>${esc(user.role || 'Officer')}</span></div></div>`;
 };
 
+registerNotificationScreen('officer/notifications', 'Notifications');
+
 reg('officer/login', 'Officer login', () => `
   <div style="text-align:center;margin-bottom:24px"><div class="ico-tile" style="margin:0 auto 14px;width:48px;height:48px">${icon('briefcase')}</div><h2>Officer sign in</h2><p class="small muted" style="margin-top:4px">For authorised government staff only.</p></div>
   <form data-form="olog" novalidate class="col" style="gap:16px">

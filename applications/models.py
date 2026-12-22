@@ -27,6 +27,10 @@ class Application(models.Model):
     service = models.ForeignKey("catalog.Service", on_delete=models.PROTECT, related_name="applications")
     district = models.ForeignKey("catalog.District", on_delete=models.PROTECT, related_name="applications")
     department = models.ForeignKey("catalog.Department", on_delete=models.PROTECT, related_name="applications")
+    lgd_district_code = models.CharField(max_length=20, blank=True, default="")
+    lgd_state_code = models.CharField(max_length=20, blank=True, default="")
+    lgd_subdistrict_code = models.CharField(max_length=20, blank=True, default="")
+    lgd_village_code = models.CharField(max_length=20, blank=True, default="")
     assigned_to = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="assigned_applications"
     )

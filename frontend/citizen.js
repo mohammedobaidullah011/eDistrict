@@ -231,7 +231,7 @@ reg('citizen/service', 'Service details and eligibility', () => {
   <a href="#citizen/services" class="btn ghost sm" style="margin:-8px 0 12px -8px">${icon('arrowL')} All services</a>
   <div class="grid g-side" style="align-items:start;gap:28px">
     <div class="col" style="gap:22px">
-      <div class="card"><div class="row" style="gap:16px;align-items:flex-start"><div class="ico-tile" style="width:52px;height:52px">${icon(I[s.ic] ? s.ic : 'file')}</div><div><span class="xs muted strong">${esc(s.d)} · ${esc(s.c)}</span><h1 style="font-size:26px;margin-top:4px">${esc(s.n)}</h1><p class="muted" style="margin-top:8px;font-size:15px">${esc(s.desc)}</p></div></div></div>
+      <div class="card"><div class="row" style="gap:16px;align-items:flex-start"><div class="ico-tile" style="width:52px;height:52px">${icon(I[s.ic] ? s.ic : 'file')}</div><div><span class="xs muted strong">${esc(s.d)} · ${esc(s.c)}</span><h1 style="font-size:26px;margin-top:4px">${esc(s.n)}</h1><p class="muted" style="margin-top:8px;font-size:15px">${esc(s.desc)}</p>${s.officialSourceUrl ? `<a class="small strong" href="${esc(s.officialSourceUrl)}" target="_blank" rel="noopener noreferrer">Open official service source</a>` : ''}</div></div></div>
       <div class="card"><h2 style="margin-bottom:6px">Check your eligibility</h2><p class="small muted" style="margin-bottom:18px">Answer ${s.qs.length} quick questions. This takes less than a minute.</p>
         <div class="col" style="gap:18px" id="elig" data-need="${s.qs.length}">
           ${s.qs.map((q, i) => `<div class="row between wrap-x" style="gap:12px"><span style="font-weight:500">${esc(q)}</span><div class="seg" data-seg="q${i}"><button data-val="y" aria-selected="false">Yes</button><button data-val="n" aria-selected="false">No</button></div></div>`).join('')}
@@ -239,11 +239,15 @@ reg('citizen/service', 'Service details and eligibility', () => {
         </div></div>
       <div class="card"><h2 style="margin-bottom:14px">What you need</h2>
         <div class="grid g2" style="gap:14px">${s.el.map(x => `<div class="row" style="align-items:flex-start;gap:10px;font-size:14px">${icon('check', '', 'color:var(--em);margin-top:2px')}<span>${esc(x)}</span></div>`).join('')}</div>
-        <div class="divider"></div><div class="row" style="gap:14px;font-size:14px">${icon('file')}<span class="muted">Required documents: ${s.docs.map(d => esc(d[0])).join(', ')}.</span></div></div>
+        <div class="divider"></div><div class="row" style="gap:14px;font-size:14px">${icon('file')}<span class="muted">${s.docs.length ? `Documents to prepare: ${s.docs.map(([name, status]) => `${esc(name)} (${status === 'draft' ? 'confirm whether required' : 'listed as required'})`).join(', ')}.` : 'No uploads are configured for this service. Check the official source for any supporting documents required.'}</span></div>
+      ${s.requiredDocuments.length ? `<p class="small muted" style="margin-top:12px"><b>Authority checklist on record:</b> ${s.requiredDocuments.map(esc).join(', ')}. Confirm it with the issuing authority.</p>` : ''}
+      ${s.applicationProcedure ? `<div class="note-box" style="margin-top:14px"><b>Application process:</b> ${esc(s.applicationProcedure)}</div>` : ''}
+      ${s.availability === 'AVAILABILITY_UNVERIFIED' ? '<p class="xs muted" style="margin-top:12px">Online availability has not been confirmed for this service.</p>' : ''}
+        <p class="xs muted" style="margin-top:12px">Eligibility questions are a self-check. Final eligibility, required documents, fees and processing time are confirmed by the issuing authority.</p></div>
     </div>
     <aside class="card" style="position:sticky;top:96px">
       <div class="kv" style="grid-template-columns:1fr auto;gap:14px 12px;font-size:14px">
-        <dt>Processing time</dt><dd>${esc(s.days)} working days</dd><dt>Application fee</dt><dd>${rupee(s.fee)}</dd><dt>Issued by</dt><dd>${esc(s.issuer)}</dd><dt>Delivery</dt><dd>Digital and printable</dd></div>
+        <dt>Processing time</dt><dd>${esc(s.days)} working days (estimate)</dd><dt>Official timing</dt><dd>${esc(s.processingTimeDescription || 'Confirm with issuer')}</dd><dt>Application fee</dt><dd>${rupee(s.fee)} (confirm officially)</dd><dt>Fee details</dt><dd>${esc(s.feeDescription || 'Confirm with issuer')}</dd><dt>Issued by</dt><dd>${esc(s.issuer)}</dd>${s.researchDate ? `<dt>Source checked</dt><dd>${esc(s.researchDate)}</dd>` : ''}<dt>Delivery</dt><dd>Digital and printable</dd></div>
       <div class="divider"></div>
       <a class="btn block lg" href="#citizen/apply/${s.id}">Start application</a>
       <p class="xs muted" style="text-align:center;margin-top:12px">You can save a draft and return at any time.</p>

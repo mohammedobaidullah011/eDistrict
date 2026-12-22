@@ -2,13 +2,87 @@ import re
 
 from rest_framework import serializers
 
-from .models import Department, District, FormField, Service, SLAPolicy
+from .models import (
+    Department, DevelopmentBlock, District, FormField, RuralLocalBody,
+    Service, SLAPolicy, State, SubDistrict,     UrbanLocalBody, UrbanWardCoverage, Village, Ward,
+)
+
+
+class StateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = State
+        fields = ["id", "name", "name_local", "lgd_code", "state_type", "is_active"]
 
 
 class DistrictSerializer(serializers.ModelSerializer):
     class Meta:
         model = District
-        fields = ["id", "name", "code", "state_name", "is_active"]
+        fields = [
+            "id", "name", "name_local", "code", "lgd_code", "lgd_version",
+            "census2001_code", "census2011_code", "state", "state_name", "is_active",
+        ]
+
+
+class SubDistrictSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SubDistrict
+        fields = [
+            "id", "district", "name", "name_local", "code", "lgd_code",
+            "lgd_version", "census2001_code", "census2011_code", "is_active",
+        ]
+
+
+class DevelopmentBlockSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DevelopmentBlock
+        fields = [
+            "id", "district", "subdistrict", "name", "name_local", "code",
+            "lgd_code", "lgd_version", "is_active",
+        ]
+
+
+class VillageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Village
+        fields = [
+            "id", "district", "subdistrict", "development_block", "rural_local_body",
+            "name", "name_local", "code", "lgd_code", "lgd_version", "status",
+            "census2001_code", "census2011_code", "remark", "census_code", "village_type",
+            "is_active",
+        ]
+
+
+class RuralLocalBodySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = RuralLocalBody
+        fields = [
+            "id", "district", "development_block", "parent_local_body", "name",
+            "name_local", "code", "lgd_code", "lgd_version", "body_type_code",
+            "body_type_name", "level", "is_active",
+        ]
+
+
+class UrbanLocalBodySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UrbanLocalBody
+        fields = [
+            "id", "districts", "name", "name_local", "code", "lgd_code",
+            "lgd_version", "body_type_code", "body_type_name", "census2001_code",
+            "census2011_code", "level", "is_active",
+        ]
+
+
+class UrbanWardCoverageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UrbanWardCoverage
+        fields = ["id", "ward", "district", "subdistrict"]
+
+
+class WardSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Ward
+        fields = ["id", "rural_local_body", "urban_local_body", "name",
+                  "name_local", "number", "code", "lgd_code", "is_active"]
 
 
 class DepartmentSerializer(serializers.ModelSerializer):
@@ -71,7 +145,11 @@ class ServiceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Service
         fields = ["id", "name", "slug", "description", "department", "department_name", "districts", "fee",
-                  "sla_working_days", "eligibility_rules", "is_active", "form_fields", "created_at", "updated_at"]
+                  "sla_working_days", "eligibility_rules", "application_procedure", "availability",
+                  "fee_description", "processing_time_description", "required_documents",
+                  "source_research_date", "eligibility_questions", "eligibility_guidance",
+                  "issuing_authority", "official_source_url", "is_active", "form_fields",
+                  "created_at", "updated_at"]
         read_only_fields = ["id", "created_at", "updated_at", "created_by"]
 
     def validate_sla_working_days(self, value):
@@ -92,6 +170,16 @@ class ServiceSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({"required_equals": "Rule messages must be text."})
         if set(value) - {"required_equals"}:
             raise serializers.ValidationError({"unsupported": "Unknown eligibility rule."})
+        return value
+
+    def validate_eligibility_questions(self, value):
+        if not isinstance(value, list) or any(not isinstance(item, str) or not item.strip() for item in value):
+            raise serializers.ValidationError("Eligibility questions must be a list of non-empty strings.")
+        return value
+
+    def validate_eligibility_guidance(self, value):
+        if not isinstance(value, list) or any(not isinstance(item, str) or not item.strip() for item in value):
+            raise serializers.ValidationError("Eligibility guidance must be a list of non-empty strings.")
         return value
 
 

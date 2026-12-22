@@ -325,6 +325,8 @@ reg('admin/forms', 'Dynamic form configuration', () => `
     });
   });
 
+registerNotificationScreen('admin/notifications', 'Notifications');
+
 reg('admin/monitoring', 'Application monitoring', () => `
   ${head('Application monitoring', 'Applications currently visible to your account, with deadlines derived from the service SLA.', '')}
   <div class="grid g4" id="monitorKpis" style="margin-bottom:20px"><div class="card muted">Loading applications…</div></div>

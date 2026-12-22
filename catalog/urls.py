@@ -4,9 +4,19 @@ from .views import (
     DepartmentAdminDetailView, DepartmentAdminListCreateView, DepartmentListView, DistrictAdminDetailView,
     DistrictAdminListCreateView, DistrictListView, ServiceAdminDetailView, ServiceAdminListCreateView,
     ServiceFieldsView, ServiceListView, SLAPolicyAdminDetailView, SLAPolicyAdminListCreateView,
+    StateListView, SubDistrictListView, DevelopmentBlockListView, VillageListView,
+    RuralLocalBodyListView, UrbanLocalBodyListView, UrbanWardCoverageListView, WardListView,
 )
 
 urlpatterns = [
+    path("lgd/states/", StateListView.as_view(), name="lgd-state-list"),
+    path("lgd/subdistricts/", SubDistrictListView.as_view(), name="lgd-subdistrict-list"),
+    path("lgd/blocks/", DevelopmentBlockListView.as_view(), name="lgd-block-list"),
+    path("lgd/villages/", VillageListView.as_view(), name="lgd-village-list"),
+    path("lgd/rural-local-bodies/", RuralLocalBodyListView.as_view(), name="lgd-rural-local-body-list"),
+    path("lgd/urban-local-bodies/", UrbanLocalBodyListView.as_view(), name="lgd-urban-local-body-list"),
+    path("lgd/urban-ward-coverage/", UrbanWardCoverageListView.as_view(), name="lgd-urban-ward-coverage-list"),
+    path("lgd/wards/", WardListView.as_view(), name="lgd-ward-list"),
     path("districts/", DistrictListView.as_view(), name="district-list"),
     path("departments/", DepartmentListView.as_view(), name="department-list"),
     path("services/", ServiceListView.as_view(), name="service-list"),

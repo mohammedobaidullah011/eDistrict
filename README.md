@@ -31,6 +31,22 @@ python manage.py runserver
 
 API docs: `http://127.0.0.1:8000/api/docs/` (Swagger), `/api/redoc/`, and `/api/schema/`.
 
+## Telangana LGD directory
+
+The catalog app supports the LGD state, district, subdistrict, development block, village, rural and urban local-body, and ward records. After applying migrations, import the official PDF exports supplied for Telangana:
+
+```powershell
+python manage.py migrate
+python manage.py import_lgd_pdfs .\downloadDir2026_12_21_22_16_49_738 --dry-run
+python manage.py import_lgd_pdfs .\downloadDir2026_12_21_22_16_49_738
+```
+
+The importer validates report references and prints record totals before writing. Urban local bodies without a district or uniquely matching subdistrict relationship in the supplied reports are retained with a null district rather than assigned an inferred district. The reports are a dated LGD snapshot; rerun the import with newer exports to refresh it.
+
+## Telangana service catalogue
+
+After creating the service records, run `python manage.py configure_telanganaservices` to populate issuer, official-source, eligibility, procedure, availability, and document guidance. It adds application fields only to services with no existing form. Requirements, fees, and timelines can vary by authority; citizens are directed to the linked official source for confirmation. Run `python manage.py notify_open_applications` to idempotently backfill staff notifications for existing open applications; new submissions and assignments notify staff automatically.
+
 ## Run the frontend
 
 The static frontend is served by Django's development server when `DJANGO_DEBUG=True`; no separate frontend server is needed. Start Django with `python manage.py runserver` and open `http://127.0.0.1:8000/`. Frontend files are served from `frontend/`, while the Django admin and API retain their `/admin/` and `/api/` routes. The API client defaults to `http://127.0.0.1:8000/api/v1`; deployments can override this by defining `window.EDISTRICT_API_BASE` before `api.js` loads. An empty database has no service catalogue, so create districts, departments, and services through the admin API or Django admin before testing application submissions.
@@ -54,7 +70,7 @@ All application APIs are under `/api/v1/`. JSON requests use `Content-Type: appl
 | --- | --- |
 | Authentication | `POST auth/register/`, `POST auth/login/`, `POST auth/refresh/`, `POST auth/logout/`, `GET/PATCH auth/me/` |
 | Staff accounts | `GET admin/users/`, `GET/PATCH admin/users/{id}/` |
-| Public catalog | `GET services/`, `GET services/{id}/form/`, `GET departments/`, `GET districts/` |
+| Public catalog | `GET services/`, `GET services/{id}/form/`, `GET departments/`, `GET districts/`, and LGD routes under `GET lgd/states/`, `lgd/subdistricts/`, `lgd/blocks/`, `lgd/villages/`, `lgd/rural-local-bodies/`, `lgd/urban-local-bodies/`, `lgd/wards/`, and `lgd/urban-ward-coverage/` |
 | Catalog administration | `GET/POST admin/services/`, `GET/PATCH admin/services/{id}/`, `GET/PUT admin/services/{id}/form/`; `GET/POST admin/departments/`, `GET/PATCH admin/departments/{id}/`; equivalent `admin/districts/`; `GET/POST admin/sla-policies/`, `GET/PATCH/DELETE admin/sla-policies/{id}/` |
 | Citizen applications | `GET applications/`, `GET applications/history/`, `GET/POST applications/drafts/`, `GET/PATCH applications/{id}/`, `POST applications/{id}/submit/`, `POST applications/{id}/withdraw/`, `GET applications/{id}/history/` |
 | Officer workflow | `GET officer/applications/`; `POST officer/applications/{id}/assign/`, `/forward/`, `/correction/`, `/approve/`, `/reject/` |

@@ -1,4 +1,4 @@
-from django.db import transaction
+from django.db import models, transaction
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions
 from rest_framework.exceptions import PermissionDenied
@@ -9,15 +9,157 @@ from drf_spectacular.utils import extend_schema
 from common.permissions import IsActiveAccount, IsAdminRole, IsPublicOrAuthenticated
 from common.services import write_audit
 from .models import Department, District, FormField, Service, SLAPolicy
+from .models import (
+    DevelopmentBlock, RuralLocalBody, State, SubDistrict, UrbanLocalBody, UrbanWardCoverage,
+    Village, Ward,
+)
 from .serializers import (
     DepartmentSerializer, DistrictSerializer, FormFieldSerializer, ServiceSerializer, SLAPolicySerializer,
+    DevelopmentBlockSerializer, RuralLocalBodySerializer, StateSerializer, SubDistrictSerializer,
+    UrbanLocalBodySerializer, UrbanWardCoverageSerializer, VillageSerializer, WardSerializer,
 )
 
 
+class StateListView(generics.ListAPIView):
+    queryset = State.objects.filter(is_active=True)
+    serializer_class = StateSerializer
+    permission_classes = [permissions.AllowAny]
+
+
+class SubDistrictListView(generics.ListAPIView):
+    serializer_class = SubDistrictSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        queryset = SubDistrict.objects.filter(is_active=True)
+        district = self.request.query_params.get("district")
+        return queryset.filter(district_id=district) if district else queryset
+
+
+class DevelopmentBlockListView(generics.ListAPIView):
+    serializer_class = DevelopmentBlockSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        queryset = DevelopmentBlock.objects.filter(is_active=True)
+        district = self.request.query_params.get("district")
+        subdistrict = self.request.query_params.get("subdistrict")
+        if district:
+            queryset = queryset.filter(district_id=district)
+        if subdistrict:
+            queryset = queryset.filter(subdistrict_id=subdistrict)
+        return queryset
+
+
+class VillageListView(generics.ListAPIView):
+    serializer_class = VillageSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        queryset = Village.objects.filter(is_active=True)
+        district = self.request.query_params.get("district")
+        subdistrict = self.request.query_params.get("subdistrict")
+        block = self.request.query_params.get("development_block")
+        if district:
+            queryset = queryset.filter(district_id=district)
+        if subdistrict:
+            queryset = queryset.filter(subdistrict_id=subdistrict)
+        if block:
+            queryset = queryset.filter(development_block_id=block)
+        return queryset
+
+
+class RuralLocalBodyListView(generics.ListAPIView):
+    serializer_class = RuralLocalBodySerializer
+    permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        queryset = RuralLocalBody.objects.filter(is_active=True)
+        district = self.request.query_params.get("district")
+        level = self.request.query_params.get("level")
+        if district:
+            queryset = queryset.filter(district_id=district)
+        if level:
+            queryset = queryset.filter(level=level)
+        return queryset
+
+
+class UrbanLocalBodyListView(generics.ListAPIView):
+    serializer_class = UrbanLocalBodySerializer
+    permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        queryset = UrbanLocalBody.objects.filter(is_active=True)
+        district = self.request.query_params.get("district")
+        level = self.request.query_params.get("level")
+        if district:
+            queryset = queryset.filter(
+                models.Q(districts__id=district) | models.Q(districts__lgd_code=district)
+            ).distinct()
+        if level:
+            queryset = queryset.filter(level=level)
+        return queryset
+
+
+class UrbanWardCoverageListView(generics.ListAPIView):
+    serializer_class = UrbanWardCoverageSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        queryset = UrbanWardCoverage.objects.filter(ward__is_active=True).select_related(
+            "ward", "ward__urban_local_body", "district", "subdistrict"
+        )
+        district = self.request.query_params.get("district")
+        subdistrict = self.request.query_params.get("subdistrict")
+        urban_local_body = self.request.query_params.get("urban_local_body")
+        if district:
+            queryset = queryset.filter(
+                models.Q(district_id=district) | models.Q(district__lgd_code=district)
+            )
+        if subdistrict:
+            queryset = queryset.filter(
+                models.Q(subdistrict_id=subdistrict) | models.Q(subdistrict__lgd_code=subdistrict)
+            )
+        if urban_local_body:
+            queryset = queryset.filter(ward__urban_local_body_id=urban_local_body)
+        return queryset
+
+
+class WardListView(generics.ListAPIView):
+    serializer_class = WardSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        queryset = Ward.objects.filter(is_active=True)
+        rural = self.request.query_params.get("rural_local_body")
+        urban = self.request.query_params.get("urban_local_body")
+        if rural:
+            queryset = queryset.filter(rural_local_body_id=rural)
+        if urban:
+            queryset = queryset.filter(urban_local_body_id=urban)
+        return queryset
+
+
 class DistrictListView(generics.ListAPIView):
-    queryset = District.objects.filter(is_active=True)
     serializer_class = DistrictSerializer
     permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        queryset = District.objects.filter(is_active=True).select_related("state")
+        state_name = self.request.query_params.get("state_name")
+        if state_name:
+            queryset = queryset.filter(state_name__iexact=state_name)
+        state = self.request.query_params.get("state")
+        if state:
+            queryset = queryset.filter(models.Q(state_id=state) | models.Q(state__lgd_code=state))
+        search = self.request.query_params.get("search")
+        if search:
+            queryset = queryset.filter(
+                models.Q(name__icontains=search)
+                | models.Q(name_local__icontains=search)
+                | models.Q(lgd_code__icontains=search)
+            )
+        return queryset
 
 
 class DepartmentListView(generics.ListAPIView):

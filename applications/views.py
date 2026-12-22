@@ -83,6 +83,8 @@ class DraftListCreateView(APIView):
         application = Application.objects.create(
             citizen=request.user, service=service, district=request.user.district,
             department=service.department, form_data=data,
+            lgd_district_code=request.user.district.lgd_code or "",
+            lgd_state_code=request.user.district.state.lgd_code if request.user.district.state_id else "",
         )
         ApplicationEvent.objects.create(application=application, actor=request.user, to_status=application.status,
                                         action="draft_created")
@@ -151,8 +153,14 @@ class SubmitApplicationView(APIView):
             }:
                 raise ValidationError({"documents": f"Upload required document: {field.label}."})
         next_status = Application.Status.RESUBMITTED if application.status == Application.Status.CORRECTION else Application.Status.SUBMITTED
-        result = transition_application(application.pk, request.user, next_status, "resubmitted" if next_status == Application.Status.RESUBMITTED else "submitted",
-                                        request=request)
+        try:
+            result = transition_application(
+                application.pk, request.user, next_status,
+                "resubmitted" if next_status == Application.Status.RESUBMITTED else "submitted",
+                request=request,
+            )
+        except DjangoValidationError as exc:
+            raise ValidationError(exc.message_dict if hasattr(exc, "message_dict") else exc.messages)
         return Response(ApplicationSerializer(result).data)
 
 

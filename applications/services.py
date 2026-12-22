@@ -2,6 +2,7 @@ import re
 from datetime import datetime, time, timedelta
 from math import isfinite
 
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -97,6 +98,39 @@ def validate_form_data(service, data, require_all=True):
         raise ValidationError(errors)
 
 
+def notify_application_task(application, idempotent=False):
+    User = get_user_model()
+    assignee = application.assigned_to
+    if assignee and assignee.is_active and not assignee.is_suspended:
+        recipients = [assignee]
+    else:
+        recipients = list(User.objects.filter(
+            department_id=application.department_id,
+            role__in=["officer", "department_admin"],
+            is_active=True,
+            is_suspended=False,
+        ))
+        if not recipients:
+            recipients = list(User.objects.filter(
+                role="super_admin", is_active=True, is_suspended=False,
+            ))
+
+    title = f"Application requires attention: {application.reference}"
+    message = (
+        f"{application.service.name} is {application.get_status_display().lower()} "
+        "and is available in the application queue."
+    )
+    created = 0
+    for recipient in recipients:
+        if idempotent and recipient.notifications.filter(
+            category="task", target_type="Application", target_id=application.pk,
+        ).exists():
+            continue
+        notify_user(recipient, title, message, category="task", target=application)
+        created += 1
+    return created
+
+
 @transaction.atomic
 def transition_application(application_id, actor, target_status, action, notes="", metadata=None, request=None):
     application = Application.objects.select_for_update().select_related(
@@ -119,7 +153,17 @@ def transition_application(application_id, actor, target_status, action, notes="
     )
     write_audit(actor, f"application.{action}", application, request=request,
                 metadata={"from": old_status, "to": target_status})
-    if application.citizen_id != getattr(actor, "id", None):
+    if target_status in {Application.Status.SUBMITTED, Application.Status.RESUBMITTED}:
+        notify_user(
+            application.citizen,
+            f"Application {application.reference} received",
+            f"Your {application.service.name} application is now {application.get_status_display().lower()}.",
+            target=application,
+        )
+        notify_application_task(application)
+    elif target_status == Application.Status.ASSIGNED:
+        notify_application_task(application)
+    elif application.citizen_id != getattr(actor, "id", None):
         notify_user(application.citizen, f"Application {application.reference} updated",
                     f"Your application status is now {application.get_status_display()}.",
                     target=application)

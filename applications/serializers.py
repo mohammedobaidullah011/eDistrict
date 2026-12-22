@@ -12,8 +12,10 @@ class ApplicationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Application
         fields = ["id", "reference", "citizen", "citizen_email", "service", "service_name", "district",
-                  "department", "assigned_to", "assigned_to_email", "status", "form_data", "submitted_at",
-                  "due_at", "completed_at", "created_at", "updated_at", "certificate_detail"]
+                  "department", "lgd_state_code", "lgd_district_code", "lgd_subdistrict_code",
+                  "lgd_village_code", "assigned_to", "assigned_to_email", "status", "form_data",
+                  "submitted_at", "due_at", "completed_at", "created_at", "updated_at",
+                  "certificate_detail"]
         read_only_fields = [field for field in fields if field not in {"form_data"}]
 
     def get_certificate_detail(self, application):

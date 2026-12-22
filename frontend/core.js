@@ -83,8 +83,8 @@ function serviceFromApi(x) {
   const department = x.department_detail || x.department;
   const category = x.category_detail || x.category;
   const fields = x.form_fields || [];
-  const docs = x.required_documents || x.required_document_rules ||
-    fields.filter(field => field.field_type === 'document');
+  const docs = fields.filter(field => field.field_type === 'document');
+  const listedDocs = docs.length ? docs : (x.required_documents || x.required_document_rules || []);
   const rules = x.eligibility_rules || {};
   const criteria = x.eligibility_questions || x.eligibility_criteria || rules.required_equals || [];
   return {
@@ -98,15 +98,24 @@ function serviceFromApi(x) {
     ic: x.icon || 'file',
     isActive: x.is_active !== false,
     version: x.version || x.current_version || '',
-    issuer: x.issuing_authority || x.issuer || (department && department.name) || 'Issuing department',
+    issuer: x.issuing_authority || x.responsible_authority || x.issuer || (department && department.name) || 'Issuing department',
+    officialSourceUrl: x.official_source_url || '',
+    applicationProcedure: x.application_procedure || '',
+    availability: x.availability || '',
+    feeDescription: x.fee_description || '',
+    processingTimeDescription: x.processing_time_description || '',
+    researchDate: x.source_research_date || '',
+    requiredDocuments: Array.isArray(x.required_documents) ? x.required_documents : [],
+    eligibilityGuidance: Array.isArray(x.eligibility_guidance) ? x.eligibility_guidance : [],
     step: x.primary_step || 'Application details',
     stepTitle: x.primary_step_title || 'Application details',
     stepHint: x.primary_step_hint || 'Enter the details requested for this service.',
     desc: x.description || '',
-    el: Array.isArray(criteria) ? criteria.map(v => typeof v === 'string' ? v : v.label || v.text || v.message || v.field).filter(Boolean) : [],
+    el: Array.isArray(x.eligibility_guidance) ? x.eligibility_guidance :
+      Array.isArray(criteria) ? criteria.map(v => typeof v === 'string' ? v : v.label || v.text || v.message || v.field).filter(Boolean) : [],
     qs: Array.isArray(x.eligibility_questions) ? x.eligibility_questions.map(v => typeof v === 'string' ? v : v.label || v.text).filter(Boolean) : [],
     fields,
-    docs: docs.map(d => {
+    docs: listedDocs.map(d => {
       const name = typeof d === 'string' ? d : d.name || d.title || d.document_name || d.label;
       return name ? [name, d && d.required === false ? 'draft' : 'wait', d.key || ''] : null;
     }).filter(Boolean)
@@ -197,6 +206,61 @@ let QUEUE = [
 
 /* ---------- router & render ---------- */
 function reg(id, label, fn, init) { REG.push({id, label, fn, init}); }
+function registerNotificationScreen(id, label) {
+  const staffHref = id.startsWith('officer/') ? '#officer/queue' : '#admin/monitoring';
+  reg(id, label, () => `
+    ${head('Notifications', 'Application updates and work requiring attention.', '<button class="btn sec sm" id="markAll">Mark all as read</button>')}
+    <div class="card flush"><div class="toolbar">${seg('nt', [['all', 'All'], ['unread', 'Unread'], ['action', 'Action needed']], 'all')}</div>
+      <div id="nList" aria-live="polite"><div class="small muted" style="padding:20px 24px">Loading notifications…</div></div>
+      <div class="small err" id="nError" role="alert" style="padding:0 24px 16px"></div>
+    </div>`,
+    root => {
+      let items = [];
+      let filter = 'all';
+      const list = root.querySelector('#nList');
+      const renderList = () => {
+        list.innerHTML = items.map(n => {
+          const unread = !n.read_at && n.is_read !== true && n.read !== true;
+          const actionNeeded = n.action_required === true || n.requires_action === true ||
+            ['task', 'correction', 'document'].includes(n.category);
+          return `<a class="notif ${unread ? 'unread' : ''}" data-id="${esc(n.id)}" data-action="${actionNeeded}" href="${staffHref}">
+            <div class="ico-tile">${icon(actionNeeded ? 'alert' : 'inbox')}</div><div style="flex:1"><b>${esc(n.title || 'Application update')}</b>
+            <div class="small muted" style="margin-top:2px;font-size:14px">${esc(n.message || '')}</div>
+            <div class="when">${esc(n.created_at || '')}</div></div>${actionNeeded ? '<span class="badge b-wait plain">Action</span>' : ''}</a>`;
+        }).join('') || '<div class="small muted" style="padding:20px 24px">No notifications.</div>';
+        root.querySelectorAll('.notif').forEach(item => {
+          const unread = item.classList.contains('unread'), action = item.dataset.action === 'true';
+          item.hidden = !(filter === 'all' || (filter === 'unread' && unread) || (filter === 'action' && action));
+        });
+      };
+      root.addEventListener('seg', event => { filter = event.detail; renderList(); });
+      root.addEventListener('click', async event => {
+        const item = event.target.closest('.notif');
+        if (!item || !item.classList.contains('unread')) return;
+        try {
+          await EdApi.markNotificationRead(item.dataset.id);
+          items = items.map(notification => String(notification.id) === item.dataset.id
+            ? {...notification, read_at: new Date().toISOString()} : notification);
+          renderList();
+        } catch (error) {
+          root.querySelector('#nError').textContent = `Unable to mark notification as read: ${error.message}`;
+        }
+      });
+      root.querySelector('#markAll').addEventListener('click', async () => {
+        try {
+          await EdApi.markAllNotificationsRead();
+          items = items.map(notification => ({...notification, read_at: notification.read_at || new Date().toISOString()}));
+          renderList();
+          toast('All notifications marked as read.');
+        } catch (error) {
+          root.querySelector('#nError').textContent = `Unable to update notifications: ${error.message}`;
+        }
+      });
+      EdApi.notifications().then(result => { items = result; renderList(); }).catch(error => {
+        list.innerHTML = `<div class="alert bad" role="alert" style="margin:20px">Unable to load notifications: ${esc(error.message)}</div>`;
+      });
+    });
+}
 const PUBLIC = ['citizen/home','citizen/register','citizen/login','officer/login','admin/login'];
 const S = {
   loggedIn: !!window.EdApi && window.EdApi.isSignedIn(),
@@ -336,6 +400,7 @@ function appShell(side, body, r, crumb, who) {
 }
 const OFF_NAV = [
   ['officer/dashboard','Dashboard','', 'grid'], ['officer/queue','Assigned queue','', 'inbox', 8],
+  ['officer/notifications','Notifications','', 'bell'],
   ['officer/review','Review workspace','', 'file', null, ['officer/verify','officer/correction','officer/decision']],
   ['officer/history','Workflow history','', 'clock'], ['officer/workload','Workload & SLA','', 'chart'],
   ['officer/profile','My profile','', 'user']
@@ -344,7 +409,7 @@ function oShell(body, r) {
   const items = [['--','Work'], ...OFF_NAV.map(([id, l, , ic, cnt, set]) => [id, l, set || [], ic, cnt])];
   const crumb = `Officer Portal / ${(REG.find(x => x.id === r.id) || {}).label}`;
   const side = sideNav(items, r, {portal:'Officer Portal', ini:'AR', name:'Anjali Rao', role:'Revenue Officer · Hyderabad Urban'});
-  return appShell(side, body, r, crumb, {bell:'officer/queue', ini:'AR'});
+  return appShell(side, body, r, crumb, {bell:'officer/notifications', ini:'AR'});
 }
 const ADM_NAV = [
   ['admin/dashboard','Dashboard','', 'grid'], ['admin/analytics','Analytics & reports','', 'chart'],
@@ -352,13 +417,14 @@ const ADM_NAV = [
   ['admin/citizens','Citizens','', 'users'], ['admin/officers','Officers','', 'briefcase'], ['admin/departments','Departments','', 'building'],
   ['admin/districts','Districts','', 'map'], ['admin/services','Government services','', 'list'], ['admin/forms','Dynamic forms','', 'edit'],
   ['--','Operations'],
-  ['admin/monitoring','Application monitoring','', 'eye'], ['admin/sla','SLA management','', 'clock'], ['admin/audit','Audit logs','', 'shield'], ['admin/settings','System settings','', 'sliders']
+  ['admin/monitoring','Application monitoring','', 'eye'], ['admin/notifications','Notifications','', 'bell'],
+  ['admin/sla','SLA management','', 'clock'], ['admin/audit','Audit logs','', 'shield'], ['admin/settings','System settings','', 'sliders']
 ];
 function aShell(body, r) {
   const items = ADM_NAV.map(([id, l, , ic]) => id === '--' ? ['--', l] : [id, l, [], ic]);
   const crumb = `Super Admin / ${(REG.find(x => x.id === r.id) || {}).label}`;
   const side = sideNav(items, r, {portal:'Super Admin', ini:'PS', name:'Priya Sharma', role:'State IT Directorate'});
-  return appShell(side, body, r, crumb, {bell:'admin/monitoring', ini:'PS'});
+  return appShell(side, body, r, crumb, {bell:'admin/notifications', ini:'PS'});
 }
 
 /* ---------- dialogs, toasts, delegated behaviour ---------- */
