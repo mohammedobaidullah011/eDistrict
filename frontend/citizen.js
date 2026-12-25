@@ -1,4 +1,4 @@
-/* Citizen Portal — 17 screens */
+﻿/* Citizen Portal â€” 17 screens */
 const currentProfile = () => {
   const user = S.user || {};
   return {user, profile: user.citizen_profile || user.profile || user};
@@ -7,7 +7,7 @@ const currentName = () => {
   const {user} = currentProfile();
   return user.full_name || [user.first_name, user.last_name].filter(Boolean).join(' ') || user.email || '';
 };
-const rupee = n => n ? '₹' + n.toLocaleString('en-IN') : 'Free';
+const rupee = n => n ? 'â‚¹' + n.toLocaleString('en-IN') : 'Free';
 const docWord = st => st === 'ok' ? 'Verified' : st === 'wait' ? 'Missing' : 'Optional';
 const docBadge = st => `<span class="badge ${st === 'ok' ? 'b-ok' : st === 'wait' ? 'b-wait' : 'b-draft'}">${docWord(st)}</span>`;
 const svcOf = a => svcByName(a.svc) || SERVICES[0];
@@ -35,7 +35,7 @@ const appRow = a => { const [href, label] = appAct(a); return `<tr class="click"
 reg('citizen/home', 'Public homepage', () => `
   <section class="hero">
     <div class="row" style="gap:10px;margin-bottom:22px"><span class="badge" style="background:rgba(255,255,255,.12);color:#fff">${icon('shield')}&nbsp;Official government service</span></div>
-    <h1>Government services, finished in one place.</h1>
+    <h1>Government services at one place.</h1>
     <p>Apply for certificates, licences and permits from any device. Track every step, upload documents once, and receive approvals digitally.</p>
     <div class="row wrap-x" style="margin-top:30px"><a class="btn lg" href="#citizen/register">Create free account</a><a class="btn sec lg" href="#citizen/services">Browse services</a></div>
     <div class="trust"><div><b>Track</b>application progress</div><div><b>Upload</b>documents securely</div><div><b>Explore</b>available services</div></div>
@@ -71,7 +71,7 @@ reg('citizen/register', 'Citizen registration', () => `
         <div class="field full"><label for="re">Email address *</label><input id="re" type="email" data-req="Enter your email address"><span class="err"></span></div>
         <div class="field"><label for="rm">Mobile number</label><input id="rm" type="tel" inputmode="numeric" maxlength="10" data-pattern="^[6-9][0-9]{9}$" data-perr="Enter a valid 10-digit mobile number" placeholder="98xxxxxx10"><span class="err"></span></div>
         <div class="field"><label for="rp">Password *</label><input id="rp" type="password" data-req="Choose a password"><span class="err"></span></div>
-        <div class="field full"><label for="rd">District of residence *</label><select id="rd" data-req="Choose your district"><option value="">Loading districts…</option></select><span class="err"></span></div>
+        <div class="field full"><label for="rd">District of residence *</label><select id="rd" data-req="Choose your district"><option value="">Loading districtsâ€¦</option></select><span class="err"></span></div>
         <div class="full"><label class="check"><input type="checkbox" data-req="Please accept the terms to continue" id="rt"><span>I agree to the <a href="#citizen/home">terms of use</a> and the <a href="#citizen/home">privacy notice</a>, and consent to receive service notifications.</span></label><span class="err"></span></div>
         <div class="full"><button class="btn block lg" type="submit">Create account</button></div>
       </form>
@@ -132,12 +132,16 @@ FORMS.login = async f => {
 reg('citizen/dashboard', 'Citizen dashboard', () => {
   const name = S.user ? (S.user.full_name || [S.user.first_name, S.user.last_name].filter(Boolean).join(' ')) : 'Citizen';
   return `
-  <div class="page-head"><div><h1>Welcome, ${esc(name)}</h1><p>Your applications and service updates.</p></div><div class="row"><a class="btn sec" href="#citizen/services">Browse services</a><a class="btn" href="#citizen/services">${icon('plus')} New application</a></div></div>
+  <div class="page-head">
+    <div>
+        <h1>Government services at one place.</h1>
+        <p>Manage your applications, track their progress, and access government services from one dashboard.</p>
+    </div><div class="row"><a class="btn sec" href="#citizen/services">Browse services</a><a class="btn" href="#citizen/services">${icon('plus')} New application</a></div></div>
   <div class="grid g4" style="margin-bottom:20px" id="citKpis">${skeleton(4)}</div>
   <div id="citActionAlert" hidden></div>
   <div class="grid g-main" style="align-items:start">
     <div class="card flush"><div class="card-h line" style="padding:20px 24px"><h2>Active applications</h2><a href="#citizen/applications" class="small strong">View all</a></div>
-      <div class="tbl-wrap"><table class="table"><thead><tr><th>Application</th><th>Submitted</th><th>Status</th><th>Progress</th><th></th></tr></thead><tbody id="citDashApps"><tr><td colspan="5" class="muted">Loading applications…</td></tr></tbody></table></div></div>
+      <div class="tbl-wrap"><table class="table"><thead><tr><th>Application</th><th>Submitted</th><th>Status</th><th>Progress</th><th></th></tr></thead><tbody id="citDashApps"><tr><td colspan="5" class="muted">Loading applicationsâ€¦</td></tr></tbody></table></div></div>
     <div class="col" style="gap:20px">
       <div class="card"><div class="card-h"><h3>Quick services</h3></div><div class="col" style="gap:8px" id="citQuickServices">${SERVICES.slice(0, 4).map(s => `<a href="#citizen/service/${encodeURIComponent(s.id)}" class="row between" style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;color:var(--text)"><span class="row" style="gap:10px;font-weight:500">${icon(I[s.ic] ? s.ic : 'file')}${esc(s.n)}</span>${icon('chevR')}</a>`).join('')}</div></div>
       <div class="card"><div class="card-h"><h3>Recent notifications</h3><a href="#citizen/notifications" class="small strong">All</a></div>
@@ -151,12 +155,12 @@ reg('citizen/dashboard', 'Citizen dashboard', () => {
       const active = APPS.filter(a => !['approved','rejected','draft'].includes(a.st));
       const approved = APPS.filter(a => a.st === 'approved');
       const corrections = APPS.filter(a => a.st === 'correction');
-      const next = active.filter(a => a.due !== '—').sort((a, b) => new Date(a.due) - new Date(b.due))[0];
+      const next = active.filter(a => a.due !== 'â€”').sort((a, b) => new Date(a.due) - new Date(b.due))[0];
       root.querySelector('#citKpis').innerHTML = [
         ['Active applications', active.length, 'Currently in progress', ''],
         ['Approved', approved.length, 'Certificates issued', 'up'],
         ['Action needed', corrections.length, 'Correction requests', corrections.length ? 'down' : ''],
-        ['Next due date', next ? next.due : '—', next ? next.svc : 'No pending deadlines', '']
+        ['Next due date', next ? next.due : 'â€”', next ? next.svc : 'No pending deadlines', '']
       ].map(([label, value, detail, cls]) => `<div class="card kpi"><div class="small muted strong">${label}</div><div class="v">${esc(value)}</div><div class="d ${cls}">${esc(detail)}</div></div>`).join('');
       root.querySelector('#citDashApps').innerHTML = APPS.filter(a => !['draft','rejected'].includes(a.st)).slice(0, 4).map(appRow).join('') ||
         '<tr><td colspan="5" class="muted">No active applications.</td></tr>';
@@ -231,7 +235,7 @@ reg('citizen/service', 'Service details and eligibility', () => {
   <a href="#citizen/services" class="btn ghost sm" style="margin:-8px 0 12px -8px">${icon('arrowL')} All services</a>
   <div class="grid g-side" style="align-items:start;gap:28px">
     <div class="col" style="gap:22px">
-      <div class="card"><div class="row" style="gap:16px;align-items:flex-start"><div class="ico-tile" style="width:52px;height:52px">${icon(I[s.ic] ? s.ic : 'file')}</div><div><span class="xs muted strong">${esc(s.d)} · ${esc(s.c)}</span><h1 style="font-size:26px;margin-top:4px">${esc(s.n)}</h1><p class="muted" style="margin-top:8px;font-size:15px">${esc(s.desc)}</p>${s.officialSourceUrl ? `<a class="small strong" href="${esc(s.officialSourceUrl)}" target="_blank" rel="noopener noreferrer">Open official service source</a>` : ''}</div></div></div>
+      <div class="card"><div class="row" style="gap:16px;align-items:flex-start"><div class="ico-tile" style="width:52px;height:52px">${icon(I[s.ic] ? s.ic : 'file')}</div><div><span class="xs muted strong">${esc(s.d)} Â· ${esc(s.c)}</span><h1 style="font-size:26px;margin-top:4px">${esc(s.n)}</h1><p class="muted" style="margin-top:8px;font-size:15px">${esc(s.desc)}</p>${s.officialSourceUrl ? `<a class="small strong" href="${esc(s.officialSourceUrl)}" target="_blank" rel="noopener noreferrer">Open official service source</a>` : ''}</div></div></div>
       <div class="card"><h2 style="margin-bottom:6px">Check your eligibility</h2><p class="small muted" style="margin-bottom:18px">Answer ${s.qs.length} quick questions. This takes less than a minute.</p>
         <div class="col" style="gap:18px" id="elig" data-need="${s.qs.length}">
           ${s.qs.map((q, i) => `<div class="row between wrap-x" style="gap:12px"><span style="font-weight:500">${esc(q)}</span><div class="seg" data-seg="q${i}"><button data-val="y" aria-selected="false">Yes</button><button data-val="n" aria-selected="false">No</button></div></div>`).join('')}
@@ -306,7 +310,7 @@ reg('citizen/apply', 'Multi-step application form', () => {
   const {user} = currentProfile();
   const labels = ['Account details', s.step, 'Documents', 'Review & submit'];
   return `
-  <div class="page-head" style="margin-bottom:20px"><div><span class="small muted strong">${esc(s.n)} · ${esc(s.d)}</span><h1 style="margin-top:4px">${existing ? 'Continue application' : 'New application'}</h1></div><span class="small muted">${existing ? 'Draft saved' : 'Draft not saved yet'}</span></div>
+  <div class="page-head" style="margin-bottom:20px"><div><span class="small muted strong">${esc(s.n)} Â· ${esc(s.d)}</span><h1 style="margin-top:4px">${existing ? 'Continue application' : 'New application'}</h1></div><span class="small muted">${existing ? 'Draft saved' : 'Draft not saved yet'}</span></div>
   <div class="card" style="padding:28px 32px">
     ${stepper(0, labels)}
     <div class="divider" style="margin:4px 0 26px"></div>
@@ -315,7 +319,7 @@ reg('citizen/apply', 'Multi-step application form', () => {
         <div class="full"><h2 style="font-size:18px">Your account details</h2><p class="small muted" style="margin-top:4px;margin-bottom:12px">Applications use the name and contact details saved to your account.</p></div>
         <div class="field"><label>Full name</label><div class="input">${esc(currentName() || 'Add your name in profile settings')}</div></div>
         <div class="field"><label>Mobile number</label><div class="input">${esc(user.phone_number || 'Not provided')}</div></div>
-        <div class="field"><label>Email</label><div class="input">${esc(user.email || '—')}</div></div>
+        <div class="field"><label>Email</label><div class="input">${esc(user.email || 'â€”')}</div></div>
       </div>
       <div data-panel="1" class="form-grid" hidden>${serviceFormFields(s, existing ? existing.formData : {})}</div>
       <div class="divider" style="margin:28px 0 20px"></div>
@@ -368,14 +372,14 @@ reg('citizen/upload', 'Document upload interface', () => {
   const next = applicationId ? `citizen/review/${applicationId}` : `citizen/apply/${s.id}`;
   const fixing = app && app.st === 'correction';
   return `
-  <div class="page-head" style="margin-bottom:20px"><div><span class="small muted strong">${s.n}${app ? ' · ' + app.id : ''}</span><h1 style="margin-top:4px">${fixing ? 'Upload the requested document' : 'Upload documents'}</h1><p>${fixing ? 'The officer asked for a clearer copy. Your application stays active once this is uploaded.' : 'Clear photos or PDFs, up to 5 MB each. Original documents are checked at verification.'}</p></div></div>
+  <div class="page-head" style="margin-bottom:20px"><div><span class="small muted strong">${s.n}${app ? ' Â· ' + app.id : ''}</span><h1 style="margin-top:4px">${fixing ? 'Upload the requested document' : 'Upload documents'}</h1><p>${fixing ? 'The officer asked for a clearer copy. Your application stays active once this is uploaded.' : 'Clear photos or PDFs, up to 5 MB each. Original documents are checked at verification.'}</p></div></div>
   <div class="card" style="padding:28px 32px">${stepper(2, labels)}<div class="divider" style="margin:4px 0 26px"></div>
     <div class="grid g-side" style="align-items:start;gap:28px">
       <div class="col" style="gap:20px">
         <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose files to upload">
           <div class="ico-tile" style="margin:0 auto 12px;width:48px;height:48px">${icon('upload')}</div>
           <div class="strong" style="color:var(--navy);font-size:15px">Drop files here, or <span style="text-decoration:underline">browse</span></div>
-          <div class="small muted" style="margin-top:4px">PDF, JPG or PNG · up to 5 MB each</div>
+          <div class="small muted" style="margin-top:4px">PDF, JPG or PNG Â· up to 5 MB each</div>
           <input type="file" id="fileIn" accept=".pdf,.jpg,.jpeg,.png" hidden></div>
         <div class="field"><label for="docField">Document type *</label><select id="docField" ${applicationId ? '' : 'disabled'}><option value="">Select a required document</option>${s.docs.map(([name, , key]) => `<option value="${esc(key)}">${esc(name)}</option>`).join('')}</select><span class="err"></span></div>
         <div class="col" style="gap:12px" id="fileList">
@@ -457,17 +461,17 @@ reg('citizen/review', 'Application review and submission', () => {
   const fields = (s.fields || []).filter(field => field.field_type !== 'document');
   const accountRows = [
     ['Full name', currentName()],
-    ['Email', currentProfile().user.email || '—'],
-    ['Mobile number', currentProfile().user.phone_number || '—']
+    ['Email', currentProfile().user.email || 'â€”'],
+    ['Mobile number', currentProfile().user.phone_number || 'â€”']
   ];
   const serviceRows = fields.map(field => {
     const value = app ? app.formData[field.key] : '';
-    return [field.label, value === true ? 'Yes' : value === false ? 'No' : value || '—'];
+    return [field.label, value === true ? 'Yes' : value === false ? 'No' : value || 'â€”'];
   });
   const documentRows = s.docs.map(([name, , key]) => {
     const document = app && app.documents.find(item => item.key === key);
     const status = !document ? 'Not uploaded' : document.status === 'ok' ? 'Verified'
-      : ['rejected', 'correction'].includes(document.status) ? 'Replace this document' : 'Uploaded · awaiting verification';
+      : ['rejected', 'correction'].includes(document.status) ? 'Replace this document' : 'Uploaded Â· awaiting verification';
     return [name, status];
   });
   const requiredMissing = s.docs.filter(([, status, key]) => status !== 'draft' &&
@@ -494,7 +498,7 @@ reg('citizen/review', 'Application review and submission', () => {
       ${requiredMissing.length ? `<div class="alert warn" style="margin-top:18px;font-size:13px">${icon('alert')}<span>Upload required document(s): ${requiredMissing.map(([name]) => esc(name)).join(', ')}.</span></div>` : ''}
       <div id="reviewError" class="err" role="alert"></div>
       <button class="btn block lg" style="margin-top:16px" id="subBtn" ${app && !requiredMissing.length && ['draft','correction'].includes(app.st) ? '' : 'disabled'}>Submit application</button>
-      <p class="xs muted" style="text-align:center;margin-top:12px">Expected processing: ${esc(s.days)} working days · ${esc(s.issuer)}</p>
+      <p class="xs muted" style="text-align:center;margin-top:12px">Expected processing: ${esc(s.days)} working days Â· ${esc(s.issuer)}</p>
     </aside>
   </div></div>
   <div id="rvDone" hidden></div></div>`;
@@ -568,7 +572,7 @@ reg('citizen/track', 'Application tracking with visual timeline', () => {
   const a = activeApp();
   const s = svcOf(a);
   const steps = [
-    ['Application submitted', a.sub === '—' ? 'Not submitted yet' : `${a.sub} · Acknowledgement sent`],
+    ['Application submitted', a.sub === 'â€”' ? 'Not submitted yet' : `${a.sub} Â· Acknowledgement sent`],
     ['Documents verified', a.st === 'correction' ? 'A document was returned for correction' : a.stage > 2 ? 'Documents checked by the office' : 'Pending'],
     ['Field verification', a.stage === 3 ? `In progress with ${a.off}` : a.stage > 3 ? 'Completed' : 'Pending'],
     ['Officer review and approval', a.st === 'rejected' ? 'Rejected. You can raise a grievance or apply again.' : a.st === 'approved' || a.stage > 4 ? 'Approved' : 'Pending'],
@@ -576,7 +580,7 @@ reg('citizen/track', 'Application tracking with visual timeline', () => {
   ];
   const cur = a.st === 'approved' ? 6 : a.st === 'rejected' ? 4 : (a.st === 'draft' ? 0 : Math.max(a.stage, 1));
   const ring = a.st === 'approved' ? 100 : pct(Math.min(a.stage, 5), 5);
-  const officer = !a.off || a.off === '—' || a.off === 'Unassigned' ? 'Not assigned yet' : a.off;
+  const officer = !a.off || a.off === 'â€”' || a.off === 'Unassigned' ? 'Not assigned yet' : a.off;
   return `
   <div class="row between wrap-x" style="margin-bottom:20px"><div><a href="#citizen/applications" class="btn ghost sm" style="margin-left:-8px">${icon('arrowL')} My applications</a><h1 style="margin-top:8px">${a.svc}</h1><p class="muted mono small" style="margin-top:4px">Reference ${a.reference || a.id}</p></div><div class="row">${badge(a.st)}${a.st === 'approved' ? `<a class="btn sm" href="#citizen/certificate/${a.id}">${icon('download')} Certificate</a>` : `<button class="btn sec sm" data-toast="Status updates are shown in your notifications">Get updates</button>`}</div></div>
   <div class="grid g-side" style="align-items:start">
@@ -587,7 +591,7 @@ reg('citizen/track', 'Application tracking with visual timeline', () => {
       </ol>
     </div>
     <div class="col" style="gap:20px">
-      <div class="card"><div class="row" style="gap:18px"><div class="sla-ring" style="background:conic-gradient(var(--navy) 0 ${ring * 3.6}deg, var(--gr-bg) 0)"><span>${a.st === 'approved' ? 'Done' : a.st === 'rejected' ? 'End' : a.stage}</span></div><div><h3>${a.st === 'approved' ? 'Issued' : a.st === 'rejected' ? 'Closed' : 'Expected decision'}</h3><p class="strong" style="color:var(--navy);margin-top:4px">${a.due}</p><p class="xs muted">${s.days} working day service standard · ${s.issuer}</p></div></div></div>
+      <div class="card"><div class="row" style="gap:18px"><div class="sla-ring" style="background:conic-gradient(var(--navy) 0 ${ring * 3.6}deg, var(--gr-bg) 0)"><span>${a.st === 'approved' ? 'Done' : a.st === 'rejected' ? 'End' : a.stage}</span></div><div><h3>${a.st === 'approved' ? 'Issued' : a.st === 'rejected' ? 'Closed' : 'Expected decision'}</h3><p class="strong" style="color:var(--navy);margin-top:4px">${a.due}</p><p class="xs muted">${s.days} working day service standard Â· ${s.issuer}</p></div></div></div>
       <div class="card"><h3 style="margin-bottom:12px">Assigned officer</h3>${person(officer, a.dist, 'blue')}<div class="row" style="margin-top:14px;gap:8px"><button class="btn sec sm" data-toast="Message sent to officer">${icon('mail')} Message</button><a class="btn ghost sm" href="#citizen/grievance/${a.id}">Raise concern</a></div></div>
       <div class="card"><a class="btn sec block" href="#citizen/application/${a.id}">View application details</a></div>
     </div>
@@ -599,7 +603,7 @@ reg('citizen/application', 'Application details', () => {
   const s = svcOf(a);
   const facts = [['Name', a.cit], ['District', a.dist], ...(s.fields || [])
     .filter(field => field.field_type !== 'document')
-    .map(field => [field.label, a.formData[field.key] === true ? 'Yes' : a.formData[field.key] === false ? 'No' : a.formData[field.key] || '—'])];
+    .map(field => [field.label, a.formData[field.key] === true ? 'Yes' : a.formData[field.key] === false ? 'No' : a.formData[field.key] || 'â€”'])];
   const documentRows = s.docs.map(([name, , key]) => {
     const document = a.documents.find(item => item.key === key);
     return {name, document};
@@ -614,7 +618,7 @@ reg('citizen/application', 'Application details', () => {
         ? `<a class="btn sec block" href="#citizen/upload/${a.id}">Upload document</a>`
         : `<a class="btn sec block" href="#citizen/track/${a.id}">Track application</a>`;
   return `
-  <div class="row between wrap-x" style="margin-bottom:20px"><div><a href="#citizen/applications" class="btn ghost sm" style="margin-left:-8px">${icon('arrowL')} My applications</a><h1 style="margin-top:8px">${a.svc}</h1><p class="muted mono small" style="margin-top:4px">${a.id} · ${a.sub === '—' ? 'Draft, not submitted' : 'Submitted ' + a.sub}</p></div><div class="row">${badge(a.st)}${a.st === 'draft' ? '' : `<a class="btn sec" href="#citizen/track/${a.id}">Track progress</a>`}</div></div>
+  <div class="row between wrap-x" style="margin-bottom:20px"><div><a href="#citizen/applications" class="btn ghost sm" style="margin-left:-8px">${icon('arrowL')} My applications</a><h1 style="margin-top:8px">${a.svc}</h1><p class="muted mono small" style="margin-top:4px">${a.id} Â· ${a.sub === 'â€”' ? 'Draft, not submitted' : 'Submitted ' + a.sub}</p></div><div class="row">${badge(a.st)}${a.st === 'draft' ? '' : `<a class="btn sec" href="#citizen/track/${a.id}">Track progress</a>`}</div></div>
   <div class="grid g-main" style="align-items:start">
     <div class="col" style="gap:20px">
       <div class="card"><h2 style="margin-bottom:14px">Applicant</h2><dl class="kv">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>
@@ -622,7 +626,7 @@ reg('citizen/application', 'Application details', () => {
         ${documentRows.map(({name, document}) => `<div class="row between" style="padding:16px 24px;border-bottom:1px solid var(--line)"><div class="row" style="gap:12px"><span class="ico-tile" style="width:34px;height:34px">${icon('file')}</span><div><b style="color:var(--navy);font-weight:600">${esc(name)}</b><div class="xs muted">${esc(document ? document.filename : 'Not uploaded')}</div></div></div>${badge(document ? (document.status === 'ok' ? 'verified' : document.status) : 'draft')}</div>`).join('')}</div>
     </div>
     <aside class="col" style="gap:20px">
-      <div class="card"><h3 style="margin-bottom:12px">Summary</h3><dl class="kv" style="grid-template-columns:1fr auto;gap:12px;font-size:14px"><dt>Fee</dt><dd>${a.fee ? rupee(a.fee) : '₹0 (free)'}</dd><dt>Due date</dt><dd>${a.due}</dd><dt>Office</dt><dd>${s.issuer}</dd><dt>Officer</dt><dd>${a.off}</dd></dl></div>
+      <div class="card"><h3 style="margin-bottom:12px">Summary</h3><dl class="kv" style="grid-template-columns:1fr auto;gap:12px;font-size:14px"><dt>Fee</dt><dd>${a.fee ? rupee(a.fee) : 'â‚¹0 (free)'}</dd><dt>Due date</dt><dd>${a.due}</dd><dt>Office</dt><dd>${s.issuer}</dd><dt>Officer</dt><dd>${a.off}</dd></dl></div>
       <div class="card"><h3 style="margin-bottom:12px">${a.st === 'approved' ? 'Certificate' : a.st === 'rejected' ? 'This application was rejected' : 'Need to change something?'}</h3><p class="small muted" style="margin-bottom:14px">${a.st === 'approved' ? 'Your digital certificate is ready.' : a.st === 'correction' ? 'Upload the document the officer asked for to keep this application active.' : 'You can add a document or raise a grievance from here.'}</p><div class="col" style="gap:10px">${primary}<a class="btn ghost block" href="#citizen/grievance/${a.id}">Raise a grievance</a></div></div>
     </aside>
   </div>`;
@@ -633,17 +637,17 @@ reg('citizen/certificate', 'Certificate download screen', () => {
   const s = svcOf(a);
   const back = `<a class="btn sec" href="#citizen/application/${a.id}">${icon('arrowL')} Back</a>`;
   if (a.st !== 'approved') {
-    return `${head('Your certificate', `${a.svc} · ${a.id}`, back)}
+    return `${head('Your certificate', `${a.svc} Â· ${a.id}`, back)}
       ${empty('award', 'Certificate not issued yet', `This ${a.svc} is ${ (ST[a.st] || ['still open'])[0].toLowerCase() }. The download appears here after approval.`, `<a class="btn" href="#citizen/track/${a.id}">Track application</a>`)}`;
   }
   const code = a.verificationCode || a.certificateNumber || 'Shown on the issued demo PDF';
   return `
-  ${head('Your certificate', `${a.svc} · Reference ${a.id}`, back)}
+  ${head('Your certificate', `${a.svc} Â· Reference ${a.id}`, back)}
   <div class="grid g-side" style="align-items:start;gap:28px">
     <div class="card" style="background:#F3F5F8;padding:36px">
       <div class="cert">
         <div class="seal">${icon('award')}</div>
-        <div class="small muted strong" style="letter-spacing:.14em;text-transform:uppercase">DEMO DOCUMENT – NOT A LEGALLY VALID GOVERNMENT CERTIFICATE</div>
+        <div class="small muted strong" style="letter-spacing:.14em;text-transform:uppercase">DEMO DOCUMENT â€“ NOT A LEGALLY VALID GOVERNMENT CERTIFICATE</div>
         <h2>${esc(a.svc)}</h2>
         <p class="small muted">This is to certify that</p>
         <div class="big">${esc(a.cit)}</div>
@@ -697,7 +701,7 @@ FORMS.verifyCert = async f => {
     box.innerHTML = `<div class="alert warn" role="status">${icon('alert')}<span>This reference was not found or is no longer valid in the demo registry.</span></div>`;
     return;
   }
-  box.innerHTML = `<div class="alert good" role="status">${icon('ok')}<div><b>Demo reference verified.</b><div class="small">${esc(result.disclaimer || 'This record is not a legally valid government certificate.')}</div><div class="small">${esc(result.serial_number || result.reference || '')} · ${esc(result.service || '')}</div></div></div>`;
+  box.innerHTML = `<div class="alert good" role="status">${icon('ok')}<div><b>Demo reference verified.</b><div class="small">${esc(result.disclaimer || 'This record is not a legally valid government certificate.')}</div><div class="small">${esc(result.serial_number || result.reference || '')} Â· ${esc(result.service || '')}</div></div></div>`;
 };
 
 reg('citizen/grievance', 'Grievance submission', () => `
@@ -705,7 +709,7 @@ reg('citizen/grievance', 'Grievance submission', () => `
   <div class="grid g-main" style="align-items:start">
     <div class="card" style="padding:28px 32px">
       <form class="form-grid" data-form="grievance" novalidate>
-        <div class="field"><label for="g1">Related application *</label><select id="g1" data-req="Choose an application"><option value="">Select application</option>${APPS.filter(a => a.st !== 'draft').map(a => `<option value="${esc(a.id)}" ${a.id === param() ? 'selected' : ''}>${esc(a.svc)} · ${esc(a.reference || a.id)}</option>`).join('')}</select><span class="err"></span></div>
+        <div class="field"><label for="g1">Related application *</label><select id="g1" data-req="Choose an application"><option value="">Select application</option>${APPS.filter(a => a.st !== 'draft').map(a => `<option value="${esc(a.id)}" ${a.id === param() ? 'selected' : ''}>${esc(a.svc)} Â· ${esc(a.reference || a.id)}</option>`).join('')}</select><span class="err"></span></div>
         <div class="field"><label for="g2">Category *</label><select id="g2" data-req="Choose a category"><option value="">Select category</option>${['Delay in processing','Incorrect information','Officer conduct','Payment issue','Other'].map(x => `<option>${x}</option>`).join('')}</select><span class="err"></span></div>
         <div class="field full"><label for="g3">Describe the problem *</label><textarea id="g3" data-req="Describe the problem" data-pattern="^[\\s\\S]{30,}$" data-perr="Please give at least 30 characters so we can act on it"></textarea><span class="hint">At least 30 characters. Include dates and office names where you can.</span><span class="err"></span></div>
         <div class="full row between wrap-x"><span class="small muted">Your grievance is recorded securely for authorised staff.</span><button class="btn lg" type="submit">Submit grievance</button></div>
@@ -713,7 +717,7 @@ reg('citizen/grievance', 'Grievance submission', () => `
     </div>
     <div class="col" style="gap:20px">
       <div class="card"><h3 style="margin-bottom:12px">How grievances are handled</h3><ol class="col" style="padding-left:18px;font-size:14px;gap:10px"><li>Acknowledged instantly with a ticket number</li><li>Reviewed by a senior officer in your district</li><li>Response within 7 working days, by SMS and here</li></ol></div>
-      <div class="card"><h3 style="margin-bottom:12px">Recent grievances</h3><div id="grievanceHistory" class="small muted">Loading grievance history…</div></div>
+      <div class="card"><h3 style="margin-bottom:12px">Recent grievances</h3><div id="grievanceHistory" class="small muted">Loading grievance historyâ€¦</div></div>
     </div>
   </div>`,
   root => {
@@ -722,7 +726,7 @@ reg('citizen/grievance', 'Grievance submission', () => `
       const select = root.querySelector('#g1');
       const selected = param();
       select.innerHTML = `<option value="">Select application</option>` +
-        APPS.filter(a => a.st !== 'draft').map(a => `<option value="${esc(a.id)}" ${a.id === selected ? 'selected' : ''}>${esc(a.svc)} · ${esc(a.reference || a.id)}</option>`).join('');
+        APPS.filter(a => a.st !== 'draft').map(a => `<option value="${esc(a.id)}" ${a.id === selected ? 'selected' : ''}>${esc(a.svc)} Â· ${esc(a.reference || a.id)}</option>`).join('');
     }).catch(error => {
       root.querySelector('#g1').disabled = true;
       root.querySelector('#g1').insertAdjacentHTML('afterend', `<span class="err">Unable to load applications: ${esc(error.message)}</span>`);
@@ -730,7 +734,7 @@ reg('citizen/grievance', 'Grievance submission', () => `
     EdApi.grievances().then(items => {
       const recent = items[0];
       root.querySelector('#grievanceHistory').innerHTML = recent
-        ? `<div class="row between"><div><b style="color:var(--navy)">${esc(recent.reference_number || recent.reference || recent.id)}</b><div class="xs muted">${esc(recent.subject || '')} · ${esc(recent.created_at || '')}</div></div>${badge(String(recent.status || 'open').toLowerCase())}</div>`
+        ? `<div class="row between"><div><b style="color:var(--navy)">${esc(recent.reference_number || recent.reference || recent.id)}</b><div class="xs muted">${esc(recent.subject || '')} Â· ${esc(recent.created_at || '')}</div></div>${badge(String(recent.status || 'open').toLowerCase())}</div>`
         : 'No grievances submitted yet.';
     }).catch(error => {
       root.querySelector('#grievanceHistory').textContent = `Unable to load grievance history: ${error.message}`;
@@ -751,7 +755,7 @@ reg('citizen/notifications', 'Notification centre', () => `
   ${head('Notifications', 'Updates about your applications, payments and certificates.', '<button class="btn sec sm" id="markAll">Mark all as read</button>')}
   <div class="card flush">
     <div class="toolbar">${seg('nt', [['all', 'All'], ['unread', 'Unread'], ['action', 'Action needed']], 'all')}</div>
-    <div id="nList" aria-live="polite"><div class="small muted" style="padding:20px 24px">Loading notifications…</div></div>
+    <div id="nList" aria-live="polite"><div class="small muted" style="padding:20px 24px">Loading notificationsâ€¦</div></div>
     <div class="small err" id="nError" role="alert" style="padding:0 24px 16px"></div>
   </div>`,
   root => {
@@ -810,9 +814,9 @@ reg('citizen/profile', 'Citizen profile', () => `
   ${head('My profile', 'Keep your details current so that notices reach you.')}
   <div class="grid g-side" style="align-items:start">
     <div class="card" style="padding:28px">
-      <div class="col" id="profileIdentity" style="align-items:center;text-align:center;gap:10px"><span class="avatar lg blue">--</span><h2>Loading profile…</h2><span class="small muted">Citizen account</span></div>
+      <div class="col" id="profileIdentity" style="align-items:center;text-align:center;gap:10px"><span class="avatar lg blue">--</span><h2>Loading profileâ€¦</h2><span class="small muted">Citizen account</span></div>
       <div class="divider"></div>
-      <dl class="kv" id="profileSummary" style="grid-template-columns:1fr;gap:12px;font-size:14px"><dt>Mobile</dt><dd>—</dd><dt>Email</dt><dd>—</dd><dt>District</dt><dd>—</dd></dl>
+      <dl class="kv" id="profileSummary" style="grid-template-columns:1fr;gap:12px;font-size:14px"><dt>Mobile</dt><dd>â€”</dd><dt>Email</dt><dd>â€”</dd><dt>District</dt><dd>â€”</dd></dl>
     </div>
     <div class="card" style="padding:28px 32px">
       ${tabsSeg('pf', [['p', 'Personal'], ['a', 'Address'], ['n', 'Notifications'], ['c', 'Linked accounts']], 'p')}
@@ -823,7 +827,7 @@ reg('citizen/profile', 'Citizen profile', () => `
         <div class="full row" style="justify-content:flex-end"><button class="btn" type="submit">Save changes</button></div>
       </form></div>
       <div data-pane="a" hidden><form class="form-grid" data-form="profile" data-profile-section="address" novalidate>
-        <div class="field full"><label for="p6">District of residence</label><select id="p6"><option value="">Loading districts…</option></select><span class="err"></span></div>
+        <div class="field full"><label for="p6">District of residence</label><select id="p6"><option value="">Loading districtsâ€¦</option></select><span class="err"></span></div>
         <div class="full row" style="justify-content:flex-end"><button class="btn" type="submit">Save address</button></div>
       </form></div>
       <div data-pane="n" hidden>
@@ -845,7 +849,7 @@ reg('citizen/profile', 'Citizen profile', () => `
       const initials = name.split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase();
       const district = districts.find(item => String(item.id) === String(user.district));
       root.querySelector('#profileIdentity').innerHTML = `<span class="avatar lg blue">${esc(initials)}</span><h2>${esc(name)}</h2><span class="small muted">${esc(user.role || 'Citizen account')}</span>`;
-      root.querySelector('#profileSummary').innerHTML = `<dt>Mobile</dt><dd>${esc(user.phone_number || '—')}</dd><dt>Email</dt><dd>${esc(user.email || '—')}</dd><dt>District</dt><dd>${esc(district ? district.name : '—')}</dd>`;
+      root.querySelector('#profileSummary').innerHTML = `<dt>Mobile</dt><dd>${esc(user.phone_number || 'â€”')}</dd><dt>Email</dt><dd>${esc(user.email || 'â€”')}</dd><dt>District</dt><dd>${esc(district ? district.name : 'â€”')}</dd>`;
       root.querySelector('#p1').value = name;
       root.querySelector('#p3').value = user.phone_number || '';
       root.querySelector('#p4').value = user.email || '';
